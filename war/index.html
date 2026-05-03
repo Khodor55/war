@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Lebanon Tactical Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+/* ===== Global ===== */
+body {
+  margin:0;
+  display:flex;
+  font-family:'Segoe UI', sans-serif;
+  background: radial-gradient(circle at top, #052e16, #020617);
+  color:#dcfce7;
+  overflow:hidden;
+}
+
+/* ===== Map ===== */
+#map {
+  flex:3;
+  height:100vh;
+  filter: contrast(1.1) brightness(0.9) hue-rotate(10deg);
+}
+
+/* ===== Panel ===== */
+#panel {
+  flex:1;
+  padding:25px;
+  backdrop-filter: blur(18px);
+  background: #ffffff;
+  border-left:1px solid rgba(34,197,94,0.2);
+  box-shadow: -10px 0 40px rgba(0,0,0,0.8);
+}
+
+/* ===== Title ===== */
+h2 {
+  margin-top:0;
+  font-size:22px;
+  letter-spacing:1px;
+  background: linear-gradient(90deg, #22c55e, #ef4444);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ===== Inputs ===== */
+select, input {
+  width:100%;
+  padding:12px;
+  margin-bottom:14px;
+  border-radius:12px;
+  border:1px solid rgba(34,197,94,0.2);
+  background: rgba(0,0,0,0.3);
+  color:#dcfce7;
+  outline:none;
+  transition:0.3s;
+}
+
+select:focus, input:focus {
+  border-color:#22c55e;
+  box-shadow:0 0 10px #22c55e;
+}
+
+/* ===== Buttons ===== */
+.btn {
+  width:48%;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:bold;
+  margin:1%;
+  transition:0.25s;
+  position:relative;
+  overflow:hidden;
+}
+
+/* Glow Animation */
+.btn::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+  opacity:0;
+  transition:0.3s;
+}
+
+.btn:hover::after {
+  opacity:1;
+}
+
+/* Team Colors */
+.blue {
+  background: linear-gradient(135deg, #14532d, #22c55e);
+  color:white;
+  box-shadow:0 0 12px rgba(34,197,94,0.7);
+}
+
+.yellow {
+  background: linear-gradient(135deg, #7f1d1d, #ef4444);
+  color:white;
+  box-shadow:0 0 12px rgba(239,68,68,0.7);
+}
+
+/* Clear Button */
+.clear {
+  width:100%;
+  background: linear-gradient(135deg, #450a0a, #991b1b);
+  color:white;
+  margin-top:12px;
+  box-shadow:0 0 10px rgba(239,68,68,0.6);
+}
+
+/* ===== Units ===== */
+.unit {
+  object-fit:contain;
+  transition:0.25s;
+  filter: drop-shadow(0 0 6px rgba(34,197,94,0.6));
+}
+
+.unit:hover {
+  transform:scale(1.25) rotate(2deg);
+}
+
+/* ===== Marker ===== */
+.marker {
+  font-size:30px;
+  color:#22c55e;
+  text-shadow:0 0 10px #22c55e;
+}
+
+/* ===== Legend ===== */
+#legend {
+  position: absolute;
+  bottom: 1px;
+  left: 0px;
+  background: rgb(255, 255, 255);
+  padding: 16px;
+ 
+  width: 200px;
+  backdrop-filter: blur(12px);
+  border:1px solid rgba(34,197,94,0.2);
+  z-index: 1000;
+  backdrop-filter: blur(10px);
+}
+
+/* Legend Title */
+#legend h3 {
+  margin-top: 0;
+  font-size: 15px;
+  color: #00290f;
+}
+#legend span{ 
+margin-left: 20px;
+color: black;
+}
+/* Items */
+#legend .item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+  transition:0.2s;
+}
+
+#legend .item:hover {
+  transform:translateX(5px);
+}
+
+/* Images */
+#legend img {
+  width: 26px;
+  margin-left: 8px;
+  filter: drop-shadow(0 0 6px rgba(34,197,94,0.5));
+}
+
+/* Team Circles */
+.circle {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+
+.circle.blue {
+  background: #22c55e;
+  box-shadow:0 0 10px #22c55e;
+}
+
+.circle.yellow {
+  background: #ef4444;
+  box-shadow:0 0 10px #ef4444;
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar {
+  width:6px;
+}
+::-webkit-scrollbar-thumb {
+  background:#22c55e;
+  border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+<div id="legend">
+  <h3>🗺️ مفتاح الخريطة</h3>
+<hr>
+  <div class="item">
+    <img src="https://www.pngall.com/wp-content/uploads/13/American-Tank-PNG-Image.png">
+    <span>دبابة</span>
+  </div>
+
+  <div class="item">
+    <img src="https://www.pngall.com/wp-content/uploads/12/Jet-Fighter-PNG-Picture.png">
+    <span>طيران</span>
+  </div>
+
+  <div class="item">
+    <img src="https://www.pngplay.com/wp-content/uploads/9/Military-Drone-No-Background.png">
+    <span>مسيرة</span>
+  </div>
+
+  <div class="item">
+    <img src="https://www.freepnglogos.com/uploads/missile-png/nuclear-missile-png-transparent-background-26.png">
+    <span>صاروخ</span>
+  </div>
+
+  <div class="item">
+    <img src="https://www.pngall.com/wp-content/uploads/8/Military-Army-Soldier-PNG-Pic.png">
+    <span>مشاة</span>
+  </div>
+
+  <div class="item">
+    <img src="https://www.pngall.com/wp-content/uploads/19/Rocket-Flame-Visual-Representation-PNG.png">
+    <span>انفجار</span>
+  </div>
+  <div class="item">
+    <img src="https://www.freepnglogos.com/uploads/x-png/red-x-in-circle-transparent-background-8.png">
+    <span>مناطق محتلة</span>
+  </div>
+
+  <div class="item">
+    🔵
+    <span>قوات الاحتلال</span>
+  </div>
+
+  <div class="item">
+🟡
+    <span>المقاومة</span>
+  </div>
+</div>
+<div id="panel">
+  <h2>🎯 Tactical Control</h2>
+
+  <select id="type">
+    <option value="tank">دبابة</option>
+    <option value="jet">طيران</option>
+    <option value="drone">مسيرة</option>
+    <option value="missile">صاروخ</option>
+    <option value="soldier">مشاة</option>
+    <option value="explosion">انفجار</option>
+    <option value="mo7tal">محتل</option>     
+  </select>
+
+  <input type="number" id="size" placeholder="الحجم (مثلاً 3000)">
+
+  <button class="btn blue" onclick="addUnit('blue')">🔵 فريق أزرق</button>
+  <button class="btn yellow" onclick="addUnit('yellow')">🟡 فريق أصفر</button>
+
+  <button class="btn clear" onclick="clearAll()">🗑️ حذف الكل</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map('map').setView([33.8547, 35.8623], 8);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+// صور
+const images = {
+  tank: "https://www.pngall.com/wp-content/uploads/13/American-Tank-PNG-Image.png",
+  jet: "https://www.pngall.com/wp-content/uploads/12/Jet-Fighter-PNG-Picture.png",
+  drone: "https://www.pngplay.com/wp-content/uploads/9/Military-Drone-No-Background.png",
+  missile: "https://www.freepnglogos.com/uploads/missile-png/nuclear-missile-png-transparent-background-26.png",
+  soldier: "https://www.pngall.com/wp-content/uploads/8/Military-Army-Soldier-PNG-Pic.png"
+  ,mo7tal : "https://www.freepnglogos.com/uploads/x-png/red-x-in-circle-transparent-background-8.png"
+};
+
+let selected = null;
+let temp = null;
+let elements = JSON.parse(localStorage.getItem("mapData")) || [];
+
+// تحديد موقع
+map.on("click", e => {
+  selected = e.latlng;
+
+  if(temp) map.removeLayer(temp);
+
+  temp = L.marker(e.latlng,{
+    icon:L.divIcon({
+      html:'📍',
+      className:'marker'
+    })
+  }).addTo(map);
+});
+
+// تحميل
+elements.forEach(e=>{
+  if(e.lat && e.lng) draw(e);
+});
+
+// إضافة
+function addUnit(color){
+
+  if(!selected){
+    alert("❗ اضغط على الخريطة");
+    return;
+  }
+
+  const type = document.getElementById("type").value;
+  const size = parseInt(document.getElementById("size").value) || 3000;
+
+  const obj = {
+    id:Date.now(),
+    lat:selected.lat,
+    lng:selected.lng,
+    type,
+    color,
+    size
+  };
+
+  elements.push(obj);
+  localStorage.setItem("mapData", JSON.stringify(elements));
+
+  draw(obj);
+}
+
+// رسم
+function draw(d){
+
+  const loc = [d.lat, d.lng];
+  const imgSize = Math.max(40, d.size / 30);
+
+  let marker;
+
+  // انفجار
+  if(d.type==="explosion"){
+    marker = L.marker(loc,{
+      icon:L.divIcon({
+        html:`<img src="https://www.pngall.com/wp-content/uploads/19/Rocket-Flame-Visual-Representation-PNG.png"
+        style="width:${imgSize}px">`,
+        className:""
+      })
+    }).addTo(map);
+  }
+
+  // صاروخ
+  else if(d.type==="missile"){
+    marker = L.marker(loc,{
+      icon:L.divIcon({
+        html:`<img src="${images.missile}" style="width:${imgSize}px">`,
+        className:""
+      })
+    }).addTo(map);
+  }
+
+  // باقي العناصر
+  else {
+
+    const circle = L.circle(loc,{
+      radius:d.size,
+      color:d.color,
+      fillOpacity:0.15
+    }).addTo(map);
+
+    marker = L.marker(loc,{
+      icon:L.divIcon({
+        html:`<img src="${images[d.type]}" class="unit" style="width:${imgSize}px">`,
+        className:""
+      })
+    }).addTo(map);
+
+    marker.on("click", ()=>{
+      map.removeLayer(marker);
+      map.removeLayer(circle);
+
+      elements = elements.filter(x=>x.id!==d.id);
+      localStorage.setItem("mapData", JSON.stringify(elements));
+    });
+
+    return;
+  }
+
+  marker.on("click", ()=>{
+    map.removeLayer(marker);
+    elements = elements.filter(x=>x.id!==d.id);
+    localStorage.setItem("mapData", JSON.stringify(elements));
+  });
+}
+
+// حذف الكل
+function clearAll(){
+  localStorage.removeItem("mapData");
+  location.reload();
+}
+</script>
+
+</body>
+</html>
